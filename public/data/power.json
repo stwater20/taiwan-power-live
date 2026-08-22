@@ -1,0 +1,153 @@
+{
+  "source": "台灣電力公司今日系統供需狀況",
+  "sources": [
+    "https://service.taipower.com.tw/data/opendata/apply/file/d006020/001.json",
+    "https://service.taipower.com.tw/data/opendata/apply/file/d006019/001.csv",
+    "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json"
+  ],
+  "fetchedAt": "2026-08-22T14:59:44.076Z",
+  "publishTime": "115.08.22(六)22:50",
+  "currentLoad": 2993.5,
+  "currentUtilization": 76,
+  "estimatedCurrentCapacity": 3938.8,
+  "forecastMaxSupply": 4122.4,
+  "forecastPeakLoad": 3358.4,
+  "forecastReserveCapacity": 764.1,
+  "forecastReserveRate": 22.75,
+  "forecastIndicator": "G",
+  "peakHours": "13:00–14:00",
+  "yesterday": {
+    "date": "115.08.21",
+    "peakLoad": 3885.2,
+    "reserveCapacity": 549.5,
+    "reserveRate": 14.14
+  },
+  "regions": [
+    {
+      "time": "20260822T225000",
+      "name": "北部",
+      "generation": 1051,
+      "consumption": 1111.2,
+      "balance": -60.2
+    },
+    {
+      "time": "20260822T225000",
+      "name": "中部",
+      "generation": 1025.1,
+      "consumption": 801.4,
+      "balance": 223.7
+    },
+    {
+      "time": "20260822T225000",
+      "name": "南部",
+      "generation": 903.1,
+      "consumption": 1035.3,
+      "balance": -132.2
+    },
+    {
+      "time": "20260822T225000",
+      "name": "東部",
+      "generation": 14.3,
+      "consumption": 45.6,
+      "balance": -31.3
+    }
+  ],
+  "generationUpdatedAt": "2026-08-22T22:50:00",
+  "totalGenerationMw": 32170.6,
+  "generation": [
+    {
+      "key": "gas",
+      "label": "燃氣",
+      "color": "#2e6d89",
+      "mw": 17086.7,
+      "capacityMw": 22308,
+      "share": 53.1
+    },
+    {
+      "key": "coal",
+      "label": "燃煤",
+      "color": "#4a545b",
+      "mw": 7153.1,
+      "capacityMw": 11358.6,
+      "share": 22.2
+    },
+    {
+      "key": "wind",
+      "label": "風力",
+      "color": "#55a59a",
+      "mw": 4470.8,
+      "capacityMw": 7700,
+      "share": 13.9
+    },
+    {
+      "key": "hydro",
+      "label": "水力",
+      "color": "#4d8fc0",
+      "mw": 1123.9,
+      "capacityMw": 2115.7,
+      "share": 3.5
+    },
+    {
+      "key": "storage",
+      "label": "儲能出力",
+      "color": "#d8753f",
+      "mw": 987.5,
+      "capacityMw": 3450.5,
+      "share": 3.1
+    },
+    {
+      "key": "cogeneration",
+      "label": "汽電共生",
+      "color": "#8a6f53",
+      "mw": 969.2,
+      "capacityMw": 627.3,
+      "share": 3
+    },
+    {
+      "key": "oil",
+      "label": "燃料油",
+      "color": "#b46f47",
+      "mw": 340,
+      "capacityMw": 1595.9,
+      "share": 1.1
+    },
+    {
+      "key": "renewable",
+      "label": "其他再生能源",
+      "color": "#6d9a5e",
+      "mw": 39.4,
+      "capacityMw": 68,
+      "share": 0.1
+    },
+    {
+      "key": "solar",
+      "label": "太陽能",
+      "color": "#e9a23b",
+      "mw": 0,
+      "capacityMw": 15328.3,
+      "share": 0
+    }
+  ],
+  "storage": {
+    "outputMw": 987.5,
+    "chargingMw": 0,
+    "installedPowerMw": 3450.5
+  },
+  "history": [
+    {
+      "time": "2026-08-22T13:52:04.871Z",
+      "load": 3107.1,
+      "utilization": 79
+    },
+    {
+      "time": "2026-08-22T14:00:59.651Z",
+      "load": 3127.2,
+      "utilization": 80
+    },
+    {
+      "time": "2026-08-22T14:59:44.076Z",
+      "load": 2993.5,
+      "utilization": 76
+    }
+  ]
+}
