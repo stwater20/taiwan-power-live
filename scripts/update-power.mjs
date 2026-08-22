@@ -33,27 +33,44 @@ async function previousHistory() {
   }
 }
 
-const response = await fetch(SOURCE_URL, {
-  headers: { "user-agent": "island-grid-live/1.0 (+https://power.sectools.tw)" },
-});
-
-const [regionResponse, generationResponse] = await Promise.all([
-  fetch(REGION_URL, {
-    headers: { "user-agent": "island-grid-live/1.0 (+https://power.sectools.tw)" },
-  }),
-  fetch(GENERATION_URL, {
-    headers: { "user-agent": "island-grid-live/1.0 (+https://power.sectools.tw)" },
-  }),
-]);
-
-if (!response.ok) {
-  throw new Error(`Taipower feed returned HTTP ${response.status}`);
+async function fetchFeed(url, label) {
+  let latestError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          accept: "application/json,text/csv;q=0.9,*/*;q=0.8",
+          "user-agent": "taiwan-power-live/1.0 (+https://power.sectools.tw)",
+        },
+      });
+      if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`);
+      return response;
+    } catch (error) {
+      latestError = error;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+    }
+  }
+  throw latestError;
 }
-if (!regionResponse.ok) {
-  throw new Error(`Taipower regional feed returned HTTP ${regionResponse.status}`);
-}
-if (!generationResponse.ok) {
-  throw new Error(`Taipower generation feed returned HTTP ${generationResponse.status}`);
+
+let response;
+let regionResponse;
+let generationResponse;
+try {
+  [response, regionResponse, generationResponse] = await Promise.all([
+    fetchFeed(SOURCE_URL, "Taipower system feed"),
+    fetchFeed(REGION_URL, "Taipower regional feed"),
+    fetchFeed(GENERATION_URL, "Taipower generation feed"),
+  ]);
+} catch (error) {
+  try {
+    const bundled = JSON.parse(await readFile(OUTPUT, "utf8"));
+    if (!bundled.currentLoad || !Array.isArray(bundled.generation)) throw new Error("Invalid bundled snapshot");
+    console.warn(`Taipower is temporarily unreachable; deploying the latest bundled snapshot. ${error}`);
+    process.exit(0);
+  } catch {
+    throw error;
+  }
 }
 
 const payload = await response.json();
