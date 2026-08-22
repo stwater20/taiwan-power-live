@@ -39,3 +39,9 @@ test("ships a normalized Taipower snapshot", async () => {
   assert.ok(data.forecastReserveRate >= 0);
   assert.ok(Array.isArray(data.history));
 });
+
+test("exports a GitHub Pages entry document", async () => {
+  const html = await readFile(new URL("../dist/client/index.html", import.meta.url), "utf8");
+  assert.match(html, /台灣電力即時/);
+  assert.match(html, /\.\/assets\//);
+});

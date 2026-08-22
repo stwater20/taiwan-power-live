@@ -122,7 +122,7 @@ export function PowerDashboard() {
   useEffect(() => {
     const load = async () => {
       try {
-        const response = await fetch(`/data/power.json?t=${Date.now()}`, { cache: "no-store" });
+        const response = await fetch(`./data/power.json?t=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) throw new Error("feed unavailable");
         setData((await response.json()) as PowerData);
       } catch {
