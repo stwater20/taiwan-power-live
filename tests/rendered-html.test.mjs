@@ -44,4 +44,5 @@ test("exports a GitHub Pages entry document", async () => {
   const html = await readFile(new URL("../dist/client/index.html", import.meta.url), "utf8");
   assert.match(html, /台灣電力即時/);
   assert.match(html, /\.\/assets\//);
+  assert.doesNotMatch(html, /import\("\/assets\//);
 });

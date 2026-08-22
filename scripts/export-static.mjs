@@ -16,9 +16,7 @@ if (!response.ok) {
   throw new Error(`Static render returned HTTP ${response.status}`);
 }
 
-const html = (await response.text())
-  .replaceAll('="/assets/', '="./assets/')
-  .replaceAll("='\/assets/", "='./assets/");
+const html = (await response.text()).replaceAll("/assets/", "./assets/");
 
 await writeFile("dist/client/index.html", html, "utf8");
 await copyFile("dist/client/index.html", "dist/client/404.html");
