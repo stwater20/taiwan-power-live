@@ -38,3 +38,18 @@ export function download(name: string, rows: (number | string)[][]) {
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function StationBrand({ home = false, onClick }: { home?: boolean; onClick?: () => void }) {
+  return <a className="brand" onClick={onClick} href={home ? "#overview" : "/"} aria-label="台灣電力觀測站首頁">
+        <svg width="39" height="36" viewBox="0 0 39 36" aria-hidden="true">
+          <path fill="#ff9e31" d="M16 1h12L15 18H3z"/>
+          <path fill="#007476" d="M3 21h12L4 35H0v-9zm16 0h16L24 35H8z"/>
+          <path fill="#074065" d="M31 1h7L25 18h-7z"/>
+        </svg>
+        台灣電力觀測站
+      </a>;
+}
+
+export const renewables = ["solar","wind","hydro","renewable"];
+export const renewableOutput = (data: Snapshot) =>
+  data.generation.filter(g => renewables.includes(g.key)).reduce((sum,g) => sum + g.mw, 0);

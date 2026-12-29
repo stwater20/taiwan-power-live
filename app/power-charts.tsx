@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Download, Leaf } from "lucide-react";
-import { at, clock, download, fmt, shortDate, Switch, type PanelProps } from "./power-ui";
+import { useChartEntry } from "./coast";
+import { at, clock, download, fmt, renewableOutput, shortDate, Switch, type PanelProps } from "./power-ui";
 
 type Point = { label: string; value: number; time: number; detail: string; forecast: boolean };
 type Dot = Point & { x: number; y: number };
@@ -72,7 +73,7 @@ function Graph({ points, load, suffix, focusIndex }: {
         }
         if (e.key === "Escape") setHover(null);
       }}
-      onPointerMove={inspect} onPointerDown={inspect}
+      onPointerMove={inspect} onPointerDown={inspect} onPointerCancel={() => setHover(null)}
       onPointerLeave={e => {if (e.pointerType === "mouse") setHover(null);}} onBlur={() => setHover(null)}>
       {[0,1,2,3,4].map(i =>
         <div key={i} className="gridline" style={{top: 25*i + "%"}}>
@@ -92,11 +93,11 @@ function Graph({ points, load, suffix, focusIndex }: {
         {predicted.length > 1 && <path className="curve prediction" d={line(predicted)} vectorEffect="non-scaling-stroke" />}
       </svg>
       {dots.map((p,i) => <i key={p.time} className={"point" + (p.forecast ? " future" : "") +
-        (i === focus ? " focus" : "") + (points.length > 32 ? " dense" : "")} style={pos(p)} />)}
-      {ticks.map((tick,i) => <span className={labels >= 5 && i % 2 && i !== labels - 1 ? "tick minor" : "tick"} key={tick.left} style={{left: tick.left+"%"}}>{tick.label}</span>)}
+        (i === focus ? " focus" : "") + (points.length > 32 ? " dense" : "")} style={{...pos(p), animationDelay: (p.x * .77) + "ms"}} />)}
+      {ticks.map((tick,i) => <span className={"tick" + (i > 0 && i < labels - 1 && (labels === 8 ? ![2,5].includes(i) : i % 2) ? " minor" : "")} key={tick.left} style={{left: tick.left+"%"}}>{tick.label}</span>)}
       <div className="hairline" style={{left: selected.x/10 + "%"}} />
-      <div className={"tip" + (hover !== null ? " expanded" : "") + (selected.y < 70 ? " below" : "")}
-        style={{...pos(selected), left: Math.min(hover !== null ? 79 : 90, Math.max(hover !== null ? 21 : 10, selected.x/10)) + "%"}}>
+      <div className={"tip" + (hover !== null ? " expanded" : "") + (selected.y < (hover !== null ? 116 : 70) ? " below" : "")}
+        style={{...pos(selected), left: "clamp(var(--tip-edge), " + selected.x/10 + "%, 100% - var(--tip-edge))"}}>
         {hover !== null && <span>{selected.label}　{load ? "用電量" : selected.forecast ? "預估" : "實績"}</span>}
         <strong>{value(selected)}</strong>
         {hover !== null && <span>{selected.detail}</span>}
@@ -126,7 +127,8 @@ export function Trend({data, unit}: PanelProps) {
     [["日期","類型","備轉容量率 (%)","備轉容量 (萬瓩)","供電能力 (萬瓩)","尖峰用電 (萬瓩)"],
       ...data.daily.map(p => [p.date,"實績",p.rate,p.reserve,"",""]),
       ...projection.map(p => [p.date,"預估",p.rate,p.reserve,p.capacity,p.peak])]);
-  return <section className="panel trend" id="trend">
+  const chart = useChartEntry();
+  return <section ref={chart} className="panel trend" id="trend">
     <div className="section-head">
       <h2>電力趨勢</h2>
       <Switch label="切換趨勢" options={["備轉容量率","今日用電"]} selected={mode} select={setMode} />
@@ -158,7 +160,7 @@ const colors: Record<string,string> = {
   solar: "#f6af39", wind: "#1caa89", hydro: "#4bb8ed", storage: "#e38cad",
   renewable: "#8bb74b", nuclear: "#7472ba", other: "#aebdd4",
 };
-const renewables = ["solar","wind","hydro","renewable"];
+
 
 export function Generation({data, unit}: PanelProps) {
   const [pinned, setPinned] = useState("");
@@ -171,9 +173,10 @@ export function Generation({data, unit}: PanelProps) {
     ...(generation.length > 4 ? [{ key: "remainder", label: "其他", mw: rest, share: rest/total*100 }] : []),
   ];
   const selected = slices.find(s => s.key === active);
-  const green = generation.filter(g => renewables.includes(g.key)).reduce((sum,g) => sum + g.mw,0);
+  const green = renewableOutput(data);
   const color = (key: string) => colors[key] ?? "#a6b7d1";
-  return <section className="panel generation" id="generation">
+  const chart = useChartEntry();
+  return <section ref={chart} className="panel generation" id="generation">
     <div className="section-head">
       <h2>發電結構</h2>
       <span className="source-time">{at(data.generationUpdatedAt)}</span>
@@ -186,9 +189,11 @@ export function Generation({data, unit}: PanelProps) {
             const size = g.mw/total*100;
             const gap = Math.min(size*.15, .65);
             return <circle key={g.key} cx="60" cy="60" r="51" pathLength={100} fill="none"
+              style={{animationDelay: offset * 9 + "ms", animationDuration: Math.max(50, size * 9) + "ms"}}
               stroke={color(g.key)} strokeWidth={g.key === active ? 16 : 13} strokeDasharray={(size-gap) + " " + (100-size+gap)}
               strokeDashoffset={-offset-gap/2} opacity={!selected || active === g.key ? 1 : .4}
-              onPointerEnter={() => setHover(g.key)} onPointerLeave={() => setHover("")} />;
+              onPointerEnter={e => {if (e.pointerType === "mouse") setHover(g.key);}} onPointerLeave={() => setHover("")}
+              onClick={() => { setPinned(pinned === g.key ? "" : g.key); setHover(""); }} />;
           })}
         </svg>
         <div className="ring-label">
@@ -208,7 +213,7 @@ export function Generation({data, unit}: PanelProps) {
         </button>)}
       </div>
     </div>
-    <div className="green-share"><Leaf size={17} />再生能源占比<b>{(green/total*100).toFixed(1)}%</b></div>
+    <a className="green-share" href="/learn/renewables/" aria-label="了解台灣再生能源占比怎麼算"><Leaf size={17} />再生能源占比<b>{(green/total*100).toFixed(1)}%</b><ChevronDown className="side-chevron" size={16} /></a>
     <details className="all-sources">
       <summary>查看所有發電來源<ChevronDown /></summary>
       <table>

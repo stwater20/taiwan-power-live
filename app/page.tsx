@@ -1,27 +1,26 @@
-import { PowerDashboard } from "./power-dashboard";
 import snapshot from "../public/data/power.json";
+import { PowerDashboard } from "./power-dashboard";
+import { origin, siteName } from "./lessons.mjs";
+import { homeDescription, homeTitle, JsonLd, metadataFor, publisher, taiwan } from "./seo";
+
+export const metadata = metadataFor("/", homeTitle, homeDescription);
 
 export default function Home() {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: "台灣電力觀測站",
-    alternateName: "台灣電力即時資訊",
-    applicationCategory: "UtilitiesApplication",
-    operatingSystem: "Web",
-    inLanguage: "zh-Hant-TW",
-    description: "台灣即時用電量、區域供需、能源占比、儲能充放電與未來一週備轉容量預測。",
-    url: "https://power.sectools.tw",
-    isAccessibleForFree: true,
-  };
-
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <PowerDashboard initial={snapshot} />
-    </>
-  );
+  const url = origin + "/";
+  const site = { "@id": url + "#website" };
+  return <>
+    <link rel="preload" href="/coast-backdrop.webp" as="image" />
+    <JsonLd items={[
+      { ...site, "@type": "WebSite", name: siteName, alternateName: "台灣電力即時資訊",
+        url, inLanguage: "zh-Hant-TW", publisher },
+      { "@type": "WebPage", "@id": url + "#page", isPartOf: site, url, name: homeTitle,
+        inLanguage: "zh-Hant-TW", spatialCoverage: taiwan, description: homeDescription,
+        dateModified: snapshot.publishedAt, mainEntity: { "@id": url + "#dashboard" } },
+      { "@type": "WebApplication", "@id": url + "#dashboard", name: siteName,
+        applicationCategory: "UtilitiesApplication", operatingSystem: "Web", areaServed: taiwan,
+        inLanguage: "zh-Hant-TW", description: homeDescription, url, isAccessibleForFree: true,
+        isBasedOn: ["162595","162596","8931","25850","33462"].map(id => "https://data.gov.tw/dataset/" + id) },
+    ]}/>
+    <PowerDashboard initial={snapshot} />
+  </>;
 }
