@@ -119,3 +119,16 @@ export function observations(previous, publishedAt, load, utilization) {
     point.time.startsWith(publishedAt.slice(0,10)) && point.time < publishedAt);
   return [...recent.slice(-143), { time: publishedAt, load, utilization }];
 }
+
+// Deploy code changes despite a transient runner timeout, never a parsing error or a failed scheduled refresh.
+export function canReuseSnapshot(snapshot, event, error, now = Date.now()) {
+  const timeout = error?.cause?.code === "UND_ERR_CONNECT_TIMEOUT" || error?.name === "TimeoutError";
+  if (event !== "push" || !timeout || snapshot?.schema !== 2 || snapshot?.regions?.length !== 4 ||
+      snapshot.history?.at(-1)?.time !== snapshot.publishedAt || !(snapshot.currentLoad > 0) ||
+      !(snapshot.totalGenerationMw > 0) || !snapshot.daily?.length || !snapshot.outlook?.length) return false;
+  return [snapshot.publishedAt, snapshot.generationUpdatedAt, ...snapshot.regions.map(area => area.time)]
+    .every(time => {
+      const age = now - Date.parse(time);
+      return age >= 0 && age <= 30 * 60_000;
+    });
+}

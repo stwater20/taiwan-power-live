@@ -8,9 +8,9 @@
     "https://service.taipower.com.tw/data/opendata/apply/file/d006002/001.csv",
     "https://service.taipower.com.tw/data/opendata/apply/file/d006007/001.csv"
   ],
-  "fetchedAt": "2026-12-29T03:13:11.917Z",
-  "publishedAt": "2026-12-29T11:00:00+08:00",
-  "currentLoad": 3038.3,
+  "fetchedAt": "2026-12-29T03:44:12.026Z",
+  "publishedAt": "2026-12-29T11:30:00+08:00",
+  "currentLoad": 3055.1,
   "currentUtilization": 77,
   "forecastMaxSupply": 3466.4,
   "forecastPeakLoad": 3110,
@@ -25,90 +25,90 @@
   },
   "regions": [
     {
-      "time": "2026-12-29T11:00:00+08:00",
+      "time": "2026-12-29T11:30:00+08:00",
       "name": "北部",
-      "generation": 850.8,
-      "consumption": 1088.7,
-      "balance": -237.9
+      "generation": 861.2,
+      "consumption": 1095.1,
+      "balance": -233.9
     },
     {
-      "time": "2026-12-29T11:00:00+08:00",
+      "time": "2026-12-29T11:30:00+08:00",
       "name": "中部",
-      "generation": 926.3,
-      "consumption": 881.3,
-      "balance": 45
+      "generation": 916.2,
+      "consumption": 872.2,
+      "balance": 44
     },
     {
-      "time": "2026-12-29T11:00:00+08:00",
+      "time": "2026-12-29T11:30:00+08:00",
       "name": "南部",
-      "generation": 1246.6,
-      "consumption": 1029.5,
-      "balance": 217.1
+      "generation": 1264.4,
+      "consumption": 1046.7,
+      "balance": 217.7
     },
     {
-      "time": "2026-12-29T11:00:00+08:00",
+      "time": "2026-12-29T11:30:00+08:00",
       "name": "東部",
-      "generation": 14.7,
-      "consumption": 38.7,
-      "balance": -24
+      "generation": 13.2,
+      "consumption": 41.1,
+      "balance": -27.9
     }
   ],
-  "generationUpdatedAt": "2026-12-29T11:00:00+08:00",
-  "totalGenerationMw": 30896,
+  "generationUpdatedAt": "2026-12-29T11:30:00+08:00",
+  "totalGenerationMw": 31305.3,
   "generation": [
     {
       "key": "gas",
       "label": "燃氣",
-      "mw": 14892.7,
+      "mw": 14993.9,
       "capacityMw": 23606,
-      "share": 48.2
+      "share": 47.9
     },
     {
       "key": "coal",
       "label": "燃煤",
-      "mw": 6396.4,
+      "mw": 6412.2,
       "capacityMw": 10258.6,
-      "share": 20.7
+      "share": 20.5
     },
     {
       "key": "solar",
       "label": "太陽能",
-      "mw": 4519.3,
+      "mw": 4883.3,
       "capacityMw": 15581.2,
-      "share": 14.6
+      "share": 15.6
     },
     {
       "key": "wind",
       "label": "風力",
-      "mw": 3360.5,
+      "mw": 3405.8,
       "capacityMw": 4187.1,
       "share": 10.9
     },
     {
       "key": "cogeneration",
       "label": "汽電共生",
-      "mw": 1099,
+      "mw": 979.1,
       "capacityMw": 627.3,
-      "share": 3.6
+      "share": 3.1
     },
     {
       "key": "oil",
       "label": "燃料油",
-      "mw": 308.2,
+      "mw": 306.5,
       "capacityMw": 1596,
       "share": 1
     },
     {
       "key": "hydro",
       "label": "水力",
-      "mw": 282.4,
+      "mw": 286.7,
       "capacityMw": 2115.7,
       "share": 0.9
     },
     {
       "key": "renewable",
       "label": "其他再生能源",
-      "mw": 37.5,
+      "mw": 37.8,
       "capacityMw": 67.9,
       "share": 0.1
     },
@@ -124,19 +124,19 @@
     "devices": [
       {
         "label": "電池",
-        "chargingMw": 8.9,
+        "chargingMw": 7.3,
         "outputMw": 0,
         "installedPowerMw": 868.4
       },
       {
         "label": "抽蓄水力",
-        "chargingMw": 503.9,
+        "chargingMw": 746.9,
         "outputMw": 0,
         "installedPowerMw": 2602
       }
     ],
     "outputMw": 0,
-    "chargingMw": 512.8,
+    "chargingMw": 754.2,
     "installedPowerMw": 3470.4
   },
   "daily": [
@@ -356,6 +356,16 @@
     {
       "time": "2026-12-29T11:00:00+08:00",
       "load": 3038.3,
+      "utilization": 77
+    },
+    {
+      "time": "2026-12-29T11:10:00+08:00",
+      "load": 3051.5,
+      "utilization": 77
+    },
+    {
+      "time": "2026-12-29T11:30:00+08:00",
+      "load": 3055.1,
       "utilization": 77
     }
   ]

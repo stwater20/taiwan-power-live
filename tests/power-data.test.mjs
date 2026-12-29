@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { powerMix, regionalData, publishTime, reserveSeries, observations } from "../scripts/power-data.mjs";
+import { powerMix, regionalData, publishTime, reserveSeries, observations, canReuseSnapshot } from "../scripts/power-data.mjs";
 
 const unit = (type, name, mw, capacity = "0") =>
   ({ 機組類型: type, 機組名稱: name, "淨發電量(MW)": mw, "裝置容量(MW)": capacity });
@@ -78,4 +78,20 @@ test("正式首頁已嵌入這次發布的數字與時間", async () => {
   assert.ok(data.daily.length > 0 && data.outlook.length > 0);
   assert.equal(data.history.at(-1).time, data.publishedAt);
   assert.ok(Math.abs(data.generation.reduce((sum,g) => sum + g.share,0)-100)<1);
+});
+
+test("只有改版遇到連線逾時能沿用 30 分鐘內的完整資料，時間不變", async () => {
+  const snapshot = JSON.parse(await readFile("public/data/power.json", "utf8"));
+  const time = snapshot.publishedAt;
+  const now = Date.parse(time) + 30 * 60_000;
+  const timeout = {cause: {code: "UND_ERR_CONNECT_TIMEOUT"}};
+  const current = {...snapshot, generationUpdatedAt: time, regions: snapshot.regions.map(r => ({...r,time}))};
+  assert.ok(canReuseSnapshot(current,"push",timeout,now));
+  assert.equal(current.publishedAt, time);
+  assert.ok(!canReuseSnapshot(current,"push",timeout,now + 1));
+  assert.ok(!canReuseSnapshot(current,"schedule",timeout,now));
+  assert.ok(!canReuseSnapshot(current,"push",new SyntaxError("bad data"),now));
+  assert.ok(!canReuseSnapshot({...current,regions:[]},"push",timeout,now));
+  assert.ok(!canReuseSnapshot({...current,generationUpdatedAt:"invalid"},"push",timeout,now));
+  assert.ok(!canReuseSnapshot(current,"push",timeout,Date.parse(time) - 1));
 });
