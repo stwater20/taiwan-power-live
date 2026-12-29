@@ -84,8 +84,8 @@ function LessonText({slug}: {slug:string}) {
     return <>
       <p>這次觀測的再生能源出力為 {nf(green/10)} 萬瓩，占本站統計的總發電量 {nf(data.totalGenerationMw/10)} 萬瓩的 {(green/data.totalGenerationMw*100).toFixed(1)}%。這個比例描述的是當下，不能當成年平均。</p>
       <table>
-        <caption>再生能源即時發電量</caption>
-        <thead><tr><th>發電來源</th><th>出力（萬瓩）</th><th>占總發電量</th></tr></thead>
+        <caption>再生能源即時發電量（萬瓩）</caption>
+        <thead><tr><th>發電來源</th><th>出力</th><th>占總發電量</th></tr></thead>
         <tbody>{data.generation.filter(g => renewables.includes(g.key)).map(g => <tr key={g.key}>
           <th scope="row">{g.label}</th><td>{nf(g.mw/10)}</td><td>{g.share.toFixed(1)}%</td>
         </tr>)}</tbody>

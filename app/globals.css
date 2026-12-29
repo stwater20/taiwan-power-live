@@ -440,7 +440,7 @@ footer { border-top: 1px solid var(--border); padding: 26px 0 40px; font-size: 1
 .lesson-head a:last-child { font-size: 15px; font-weight: 600; color: var(--blue); }
 .lesson-layout { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 24%); gap: clamp(36px,7vw,104px); align-items: start; padding: 48px 0 78px; }
 .lesson { line-height: 1.9; font-size: 18px; min-width: 0; }
-.lesson h1 { font-size: clamp(21px, 7vw, 38px); line-height: 1.42; letter-spacing: 0; text-wrap: pretty; }
+.lesson h1 { font-size: clamp(21px, 6.45vw, 38px); line-height: 1.42; letter-spacing: 0; text-wrap: pretty; }
 .lesson h1 span { display: block; font: 500 clamp(16px, 4.6vw, 21px)/1.65 Barlow, "PingFang TC", "Noto Sans TC", sans-serif; color: var(--text); margin-top: 10px; }
 .lesson h2 { margin-top: 36px; margin-bottom: 14px; }
 .lesson p { margin-top: 16px; color: var(--text); text-wrap: pretty; }
@@ -482,10 +482,8 @@ footer { border-top: 1px solid var(--border); padding: 26px 0 40px; font-size: 1
 @media (max-width: 610px) {
   .reading-list { display: block; }
   .reading-list a + a { border-top: 1px solid var(--soft); }
-  .lesson .experiment { padding: 18px 14px; }
   .inputs { gap: 8px; }
   .inputs label { font-size: 14px; }
-  .presets button { padding-inline: 10px; }
   .lesson .updated, .experiment p:last-child { font-size: 14px; }
   .lesson-head a:last-child { font-size: 14px; }
   .lesson-head .brand { font-size: 17px; gap: 6px; }
@@ -496,4 +494,5 @@ footer { border-top: 1px solid var(--border); padding: 26px 0 40px; font-size: 1
   .lesson .experiment { padding: 20px 12px; }
   .experiment strong { font-size: 20px; }
   .lesson th, .lesson td { font-size: 15px; }
+  .lesson th { text-wrap: balance; }
 }
