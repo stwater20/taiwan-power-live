@@ -1,310 +1,315 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BatteryCharging, ChevronDown, CloudOff, Download, RefreshCw, Share2, Waves,
+} from "lucide-react";
+import { at, clock, download, fmt, Switch, type PanelProps, type Snapshot, type Unit } from "./power-ui";
+import { Generation, Trend } from "./power-charts";
 
-type HistoryPoint = { time: string; load: number; utilization: number };
-type RegionData = {
-  time: string;
-  name: string;
-  generation: number;
-  consumption: number;
-  balance: number;
-};
-type GenerationData = {
-  key: string;
-  label: string;
-  color: string;
-  mw: number;
-  capacityMw: number;
-  share: number;
-};
-type PowerData = {
-  source: string;
-  fetchedAt: string;
-  publishTime: string;
-  currentLoad: number;
-  currentUtilization: number;
-  estimatedCurrentCapacity: number;
-  forecastMaxSupply: number;
-  forecastPeakLoad: number;
-  forecastReserveCapacity: number;
-  forecastReserveRate: number;
-  forecastIndicator: string;
-  peakHours: string;
-  yesterday: {
-    date: string;
-    peakLoad: number;
-    reserveCapacity: number;
-    reserveRate: number;
-  };
-  regions: RegionData[];
-  generationUpdatedAt: string;
-  totalGenerationMw: number;
-  generation: GenerationData[];
-  storage: {
-    outputMw: number;
-    chargingMw: number;
-    installedPowerMw: number;
-  };
-  history: HistoryPoint[];
+const links = [
+  ["overview", "電力總覽"], ["generation", "發電結構"], ["regions", "區域供需"],
+  ["storage", "儲能資訊"], ["faq", "常見問題"],
+];
+
+const indicators: Record<string, string> = {
+  G: "供電充裕", Y: "供電吃緊", O: "供電警戒", R: "限電警戒", B: "限電準備",
 };
 
-const fallbackData: PowerData = {
-  source: "台灣電力公司今日系統供需狀況",
-  fetchedAt: "2026-08-22T13:50:00.000Z",
-  publishTime: "115.08.22(六)21:50",
-  currentLoad: 3127.2,
-  currentUtilization: 83,
-  estimatedCurrentCapacity: 3767.7,
-  forecastMaxSupply: 4117,
-  forecastPeakLoad: 3354,
-  forecastReserveCapacity: 763,
-  forecastReserveRate: 22.75,
-  forecastIndicator: "G",
-  peakHours: "13:00–16:00",
-  yesterday: { date: "115.08.21", peakLoad: 3892.4, reserveCapacity: 612.8, reserveRate: 15.74 },
-  regions: [
-    { time: "", name: "北部", generation: 1156.7, consumption: 1158.9, balance: -2.2 },
-    { time: "", name: "中部", generation: 1041.3, consumption: 847.1, balance: 194.2 },
-    { time: "", name: "南部", generation: 914.9, consumption: 1076.1, balance: -161.2 },
-    { time: "", name: "東部", generation: 14.3, consumption: 45.1, balance: -30.8 },
-  ],
-  generationUpdatedAt: "2026-08-22T21:50:00",
-  totalGenerationMw: 33244.1,
-  generation: [
-    { key: "gas", label: "燃氣", color: "#2e6d89", mw: 18264.4, capacityMw: 22308, share: 54.9 },
-    { key: "coal", label: "燃煤", color: "#4a545b", mw: 7338.1, capacityMw: 11358.6, share: 22.1 },
-    { key: "wind", label: "風力", color: "#55a59a", mw: 3947.4, capacityMw: 7700, share: 11.9 },
-    { key: "hydro", label: "水力", color: "#4d8fc0", mw: 1141.7, capacityMw: 2115.7, share: 3.4 },
-    { key: "storage", label: "儲能出力", color: "#d8753f", mw: 1106.1, capacityMw: 3450.5, share: 3.3 },
-    { key: "cogeneration", label: "汽電共生", color: "#8a6f53", mw: 1064.7, capacityMw: 627.3, share: 3.2 },
-    { key: "oil", label: "燃料油", color: "#b46f47", mw: 349.2, capacityMw: 1595.9, share: 1.1 },
-    { key: "renewable", label: "其他再生能源", color: "#6d9a5e", mw: 34.3, capacityMw: 68, share: .1 },
-    { key: "solar", label: "太陽能", color: "#e9a23b", mw: 0, capacityMw: 15328.3, share: 0 },
-  ],
-  storage: { outputMw: 1106.1, chargingMw: 0, installedPowerMw: 3450.5 },
-  history: [],
-};
-
-function statusFor(data: PowerData) {
-  if (data.forecastReserveCapacity < 50) return { label: "限電準備", tone: "black", note: "可用的備用供電非常少" };
-  if (data.forecastReserveCapacity < 90) return { label: "限電警戒", tone: "red", note: "請留意台電最新公告" };
-  if (data.forecastReserveRate <= 6) return { label: "供電警戒", tone: "orange", note: "備用供電偏低" };
-  if (data.forecastReserveRate <= 10) return { label: "供電吃緊", tone: "yellow", note: "備用供電較少" };
-  return { label: "供電充裕", tone: "green", note: "目前備用供電充足" };
-}
-
-function formatWan(value: number, unit: "wan" | "mw") {
-  const displayed = unit === "wan" ? value : value * 10;
-  return displayed.toLocaleString("zh-TW", {
-    minimumFractionDigits: unit === "wan" ? 1 : 0,
-    maximumFractionDigits: unit === "wan" ? 1 : 0,
-  });
-}
-
-function formatMw(value: number, unit: "wan" | "mw") {
-  return unit === "wan"
-    ? (value / 10).toLocaleString("zh-TW", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-    : Math.round(value).toLocaleString("zh-TW");
-}
-
-function timeOnly(value: string) {
-  const match = value.match(/(\d{2}):(\d{2})/);
-  return match ? `${match[1]}:${match[2]}` : "--:--";
-}
-
-export function PowerDashboard() {
-  const [data, setData] = useState<PowerData>(fallbackData);
-  const [unit, setUnit] = useState<"wan" | "mw">("wan");
-  const [clock, setClock] = useState("--:--:--");
-  const [ready, setReady] = useState(false);
-
+function Header({ unit, setUnit, notify }: {
+  unit: Unit; setUnit: (unit: Unit) => void; notify: (text: string) => void;
+}) {
+  const [active, setActive] = useState("overview");
   useEffect(() => {
-    const load = async () => {
-      try {
-        const response = await fetch(`./data/power.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) throw new Error("feed unavailable");
-        setData((await response.json()) as PowerData);
-      } catch {
-        // Keep the last bundled snapshot on screen.
-      } finally {
-        setReady(true);
-      }
+    function track() {
+      const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      const current = links.filter(([id]) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 146);
+      const target = window.location.hash.slice(1);
+      const last = current.at(-1)?.[0] ?? "overview";
+      const top = (id: string) => document.getElementById(id)?.getBoundingClientRect().top;
+      const onSameRow = current.some(([id]) => id === target) && top(target) === top(last);
+      setActive(bottom ? "faq" : onSameRow ? target : last === "storage" && top(last) === top("regions") ? "regions" : last);
+    }
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    window.addEventListener("hashchange", track);
+    return () => {
+      window.removeEventListener("scroll", track);
+      window.removeEventListener("hashchange", track);
     };
-    void load();
-    const refresh = window.setInterval(load, 5 * 60 * 1000);
-    return () => window.clearInterval(refresh);
   }, []);
+
+  async function share() {
+    const url = "https://power.sectools.tw/" + window.location.hash;
+    try {
+      if (navigator.share) await navigator.share({ title: "台灣即時電力資訊", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        notify("已複製網站連結");
+      }
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") window.prompt("複製分享連結", url);
+    }
+  }
+
+  return <header className="mast">
+    <div className="wrap header-inner">
+      <a className="brand" href="#overview" aria-label="台灣電力觀測站首頁">
+        <svg width="39" height="36" viewBox="0 0 39 36" aria-hidden="true">
+          <path fill="#ff9e31" d="M16 1h12L15 18H3z"/>
+          <path fill="#007476" d="M3 21h12L4 35H0v-9zm16 0h16L24 35H8z"/>
+          <path fill="#074065" d="M31 1h7L25 18h-7z"/>
+        </svg>
+        台灣電力觀測站
+      </a>
+      <nav aria-label="電力資訊導覽">
+        {links.map(([id,label]) =>
+          <a key={id} href={"#" + id} onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (window.location.hash !== "#" + id) window.location.hash = id;
+            else document.getElementById(id)?.scrollIntoView();
+            setActive(id);
+          }} aria-current={active === id ? "location" : undefined}>{label}</a>
+        )}
+      </nav>
+      <div className="actions">
+        <Switch label="功率單位" options={["萬瓩","MW"]} selected={unit} select={s => setUnit(s as Unit)} />
+        <button className="icon-btn" aria-label="分享網站" title="分享網站" onClick={share}><Share2 /></button>
+      </div>
+    </div>
+  </header>;
+}
+
+function Overview({ data, unit, refresh, loading, delayed }: PanelProps & {
+  refresh: () => void; loading: boolean; delayed: boolean;
+}) {
+  const { forecastIndicator: light, publishedAt: time } = data;
+  const percent = data.currentUtilization;
+  return <section id="overview" aria-labelledby="title">
+    <div className="hero">
+      <div className="wrap readout">
+        <div className="hero-title">
+          <h1 id="title">台灣即時用電量</h1>
+          {delayed ? <span className="signal delayed"><CloudOff size={17} />更新延遲</span> :
+            <a href="#supply-info" onClick={() => document.getElementById("supply-info")?.setAttribute("open", "")}
+              className={"signal status-" + light} title="查看尖峰供電燈號說明">
+              <i />{indicators[light] ?? "燈號待確認"}</a>}
+        </div>
+        <div className="reading">{fmt(data.currentLoad,unit)}<span>{unit}</span></div>
+        <div className="load-meter">
+          <div className="meter-text">供電使用率 <b>{percent}%</b></div>
+          <div className="scale" aria-hidden="true">
+            <div style={{width: Math.min(percent, 100) + "%"}} />
+          </div>
+        </div>
+        <div className="timestamp">
+          <time dateTime={time}>台電更新　{time.slice(0,10).replaceAll("-","/")}　{clock(time)}</time>
+          <button onClick={refresh} disabled={loading} className="refresh" aria-label="重新整理資料" title="重新整理資料">
+            <RefreshCw size={16} className={loading ? "spin" : ""} />
+          </button>
+        </div>
+      </div>
+    </div>
+    <div className="wrap equation" aria-label="預估尖峰供需">
+      <div className="operand">
+        <span>預估供電能力</span>
+        <strong>{fmt(data.forecastMaxSupply, unit)}<small>{unit}</small></strong>
+      </div>
+      <span className="operator" aria-label="減">−</span>
+      <div className="operand">
+        <span>預估尖峰用電</span>
+        <strong>{fmt(data.forecastPeakLoad, unit)}<small>{unit}</small></strong>
+      </div>
+      <span className="operator" aria-label="等於">=</span>
+      <div className="operand">
+        <span>預估備轉容量</span>
+        <strong>{fmt(data.forecastReserveCapacity, unit)}<small>{unit}</small></strong>
+      </div>
+      <div className="reserve">
+        <div className="operand">
+          <span>預估備轉容量率</span>
+          <strong>{data.forecastReserveRate.toFixed(2)}<small>%</small></strong>
+        </div>
+        <p>尖峰時段<b>{data.peakHours}</b></p>
+      </div>
+    </div>
+  </section>;
+}
+
+function Regions({data, unit}: PanelProps) {
+  const [sort, setSort] = useState("地區");
+  const rows = [...data.regions];
+  if (sort === "用電量") rows.sort((a,b) => b.consumption - a.consumption);
+  if (sort === "發電量") rows.sort((a,b) => b.generation - a.generation);
+  const max = Math.max(...rows.flatMap(r => [r.consumption, r.generation]), 1);
+  const save = () => download("台灣區域供需-" + rows[0].time.slice(0,10), [
+    ["時間", "區域", "用電量 (" + unit + ")", "發電量 (" + unit + ")", "差額 (" + unit + ")"],
+    ...rows.map(row => [row.time, row.name, ...[row.consumption, row.generation, row.balance].map(n => +(n * (unit === "MW" ? 10 : 1)).toFixed(1))]),
+  ]);
+  return <section className="panel" id="regions">
+    <div className="section-head">
+      <h2>區域供需</h2>
+      <button className="icon-btn" onClick={save} title="下載區域供需 CSV" aria-label="下載區域供需 CSV"><Download /></button>
+    </div>
+    <div className="region-tools">
+      <div className="legend"><span><i />用電量</span><span><i />發電量</span></div>
+      <label>排序
+        <select name="sort" value={sort} onChange={e => setSort(e.target.value)}>
+          {["地區", "用電量", "發電量"].map(s => <option key={s}>{s}</option>)}
+        </select><ChevronDown size={16} aria-hidden="true" />
+      </label>
+    </div>
+    <div className="regions">
+      {rows.map(row => <div className="region" key={row.name}>
+        <b>{row.name}</b>
+        <div className="bars">
+          {[row.consumption, row.generation].map((n, i) =>
+            <div key={i}><span><i style={{width: 100 * n / max + "%"}} /></span>
+              <span className="sr-only">{i ? "發電量" : "用電量"}</span>{fmt(n,unit)}</div>)}
+        </div>
+        <span className={row.balance >= 0 ? "positive" : "negative"}>
+          <span className="sr-only">差額</span>{row.balance > 0 ? "+" : ""}{fmt(row.balance,unit)}
+        </span>
+      </div>)}
+    </div>
+    <p className="caption">{at(rows[0].time)}　{unit}　差額為發電減用電，區域間可互相調度。</p>
+  </section>;
+}
+
+function Storage({data, unit}: PanelProps) {
+  const { outputMw, chargingMw, devices } = data.storage;
+  const net = outputMw - chargingMw;
+  const power = (n:number) => fmt(n/10, unit);
+  return <section className="card panel storage" id="storage">
+    <div className="section-head">
+      <h2>儲能充放電</h2>
+      <span className="source-time">{at(data.generationUpdatedAt)}</span>
+    </div>
+    <div className="storage-total">
+      <div><span>{net > 0 ? "淨放電" : net < 0 ? "淨充電" : "淨出力"}</span>
+        <strong>{power(Math.abs(net))} <small>{unit}</small></strong></div>
+      <div><span>充電功率</span><strong>{power(chargingMw)}</strong></div>
+      <div><span>放電功率</span><strong>{power(outputMw)}</strong></div>
+    </div>
+    <table>
+      <thead><tr><th>類型</th><th>充電</th><th>放電</th><th>裝置容量</th></tr></thead>
+      <tbody>{devices.map((device,i) => {
+        const Icon = i === 0 ? BatteryCharging : Waves;
+        return <tr key={device.label}>
+          <th scope="row"><Icon size={17} />{device.label}</th>
+          <td>{power(device.chargingMw)}</td><td>{power(device.outputMw)}</td>
+          <td>{power(device.installedPowerMw)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+    <p className="caption">單位為{unit}。台電公布充放電功率與裝置容量，未提供剩餘電量或可用時數。</p>
+  </section>;
+}
+
+function Information() {
+  return <section className="card panel faq" id="faq">
+    <h2>常見問題</h2>
+    <details id="supply-info">
+      <summary>供電燈號和備轉容量率怎麼看？<ChevronDown /></summary>
+      <p>燈號採用台電公布的當日尖峰預測。備轉容量是尖峰時可供調度的供電能力減去尖峰用電量，再除以尖峰用電量就得到備轉容量率。數值越高，代表供電餘裕越大。實際供電情況以台電最新公告為準。</p>
+      <div className="lights">{Object.entries(indicators).map(([key,label]) =>
+        <span className={"signal status-" + key} key={key}><i />{label}</span>)}</div>
+    </details>
+    <details>
+      <summary>為什麼發電量和用電量不完全一樣？<ChevronDown /></summary>
+      <p>發電結構加總各類機組的出力，包含儲能放電，未扣掉抽水和電池充電的用電。系統用電和區域資料也可能在不同時間發布。區域用電多於發電時，可以由其他區域支援。</p>
+    </details>
+    <details>
+      <summary>萬瓩、MW 和一度電怎麼換算？<ChevronDown /></summary>
+      <p>1 萬瓩等於 10 MW，表示某一時刻的功率。家用電費以電能計算，1 瓩持續使用 1 小時就是 1 度電。若以 1 萬瓩持續用電 1 小時，就是 1 萬度電。</p>
+    </details>
+    <details>
+      <summary>資料從哪裡來？更新頻率多久？<ChevronDown /></summary>
+      <p>本站由 SecTools.tw 製作，採用台電開放資料，時間均為台灣時間。系統、區域與機組資料每 10 分鐘排程擷取，實際更新可能延遲。每日實績與預測按台電發布時間更新，今日用電圖僅列出本站取得的觀測值。</p>
+      <ul>{[
+        ["162595","台灣電力公司今日系統供需狀況"], ["162596","今日區域別用電情況"],
+        ["8931","各機組發電量即時資訊"], ["25850","每日尖峰備轉容量率"], ["33462","未來一週電力供需預測"],
+      ].map(([id,label]) => <li key={id}><a href={"https://data.gov.tw/dataset/" + id}>{label}</a></li>)}</ul>
+      <a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>
+    </details>
+  </section>;
+}
+
+export function PowerDashboard({initial}: {initial: Snapshot}) {
+  const [data, setData] = useState(initial);
+  const [unit, setUnit] = useState<Unit>("萬瓩");
+  const [loading, setLoading] = useState(false);
+  const [now, setNow] = useState(Date.parse(initial.fetchedAt));
+  const [notice, setNotice] = useState("");
+  const active = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const notify = useCallback((message: string) => {
+    setNotice(message);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNotice(""), 3000);
+  }, []);
+  const refresh = useCallback(async (manual = false) => {
+    if (active.current) return;
+    active.current = true;
+    setLoading(manual);
+    try {
+      const response = await fetch("./data/power.json?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error();
+      const next: Snapshot = await response.json();
+      if (next.schema !== 2 || !next.regions?.length || !next.history?.length || !next.generation?.length ||
+          !next.storage?.devices?.length || !next.outlook?.length || !next.daily?.length ||
+          !Number.isFinite(Date.parse(next.publishedAt))) throw new Error();
+      setData(previous => next.publishedAt >= previous.publishedAt && next.fetchedAt >= previous.fetchedAt ? next : previous);
+      if (manual) notify("已檢查更新，網站資料時間 " + at(next.publishedAt));
+    } catch {
+      if (manual) notify("無法連線，請稍後再試。暫時顯示上次取得的資料");
+    } finally {
+      setNow(Date.now());
+      setLoading(false);
+      active.current = false;
+    }
+  }, [notify]);
 
   useEffect(() => {
-    const tick = () => setClock(new Intl.DateTimeFormat("zh-TW", {
-      timeZone: "Asia/Taipei",
-      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-    }).format(new Date()));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const status = statusFor(data);
-  const unitLabel = unit === "wan" ? "萬瓩" : "MW";
-  const maxRegional = Math.max(...data.regions.flatMap((item) => [item.generation, item.consumption]), 1);
-  const peakDiff = data.forecastReserveRate - data.yesterday.reserveRate;
-  const history = useMemo(() => {
-    const max = Math.max(data.forecastPeakLoad, ...data.history.map((item) => item.load), 1);
-    return data.history.slice(-144).map((item) => ({ ...item, height: Math.max(6, item.load / max * 100) }));
-  }, [data]);
-
-  return (
-    <main className="site-page">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <a className="sectools-brand" href="https://sectools.tw" aria-label="返回 SecTools.tw">
-            <span className="cloud-mark"><i /><i /><i /></span>
-            <span><strong>SECTOOLS.TW</strong><small>SECURITY & USEFUL THINGS.</small></span>
-          </a>
-          <p>Empowering Your Cybersecurity, One Tool at a Time.</p>
-          <nav aria-label="主要選單">
-            <a href="https://sectools.tw/about">關於我們</a>
-            <a href="#data-notes">資料說明</a>
-            <a href="https://sectools.tw/tools">神奇無用工具集</a>
-          </nav>
-        </div>
-      </header>
-
-      <div className="live-strip">
-        <div><span className="live-dot" /> 台電資料每 10 分鐘更新</div>
-        <span>台北時間 {clock}</span>
+    const onFocus = () => { if (!document.hidden) void refresh(); };
+    const init = setTimeout(() => {
+      setNow(Date.now());
+      try { if (localStorage.getItem("power-unit") === "MW") setUnit("MW"); } catch {}
+      onFocus();
+    }, 0);
+    const interval = setInterval(onFocus, 300_000);
+    const tick = setInterval(() => setNow(Date.now()), 60_000);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearTimeout(init);
+      clearTimeout(timer.current);
+      clearInterval(interval);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [refresh]);
+  const delayed = now - Date.parse(data.publishedAt) > 30 * 60_000;
+  return <>
+    <a className="skip" href="#main">跳到電力資訊</a>
+    <Header unit={unit} setUnit={u => {
+      setUnit(u);
+      try { localStorage.setItem("power-unit",u); } catch {}
+    }} notify={notify} />
+    <main id="main">
+      <Overview data={data} unit={unit} refresh={() => void refresh(true)} loading={loading} delayed={delayed} />
+      <div className="wrap dashboard-grid">
+        <Trend data={data} unit={unit} />
+        <Generation data={data} unit={unit} />
+        <Regions data={data} unit={unit} />
+        <Storage data={data} unit={unit} />
       </div>
-
-      <div className="page-wrap">
-        <section className="hero-stage">
-          <div className="hero-copy">
-            <p className="breadcrumb">SecTools.tw / 即時工具 / Power</p>
-            <h1><span>台灣即時</span><strong>電力資訊</strong></h1>
-            <p>從此刻用電、區域供需到發電結構，<br />把台灣電網正在發生的事，整理成一眼就懂的畫面。</p>
-            <div className="hero-controls">
-              <div className="unit-toggle" aria-label="切換電力單位">
-                <button className={unit === "wan" ? "active" : ""} onClick={() => setUnit("wan")} type="button">萬瓩</button>
-                <button className={unit === "mw" ? "active" : ""} onClick={() => setUnit("mw")} type="button">MW</button>
-              </div>
-              <span><i /> LIVE · 每 10 分鐘更新</span>
-            </div>
-          </div>
-          <div className="hero-visual">
-            <div className="hero-grid" aria-hidden="true" />
-            <div className="hero-visual-head"><span>TAIWAN POWER GRID</span><small>{timeOnly(data.publishTime)} UPDATED</small></div>
-            <div className="hero-reading">
-              <div><small>目前用電</small><strong>{formatWan(data.currentLoad, unit)}</strong><span>{unitLabel}</span></div>
-              <div className="hero-meter" style={{ "--load": `${Math.min(100, data.currentUtilization)}%` } as React.CSSProperties}>
-                <div><span>LOAD</span><strong>{data.currentUtilization.toFixed(0)}<small>%</small></strong></div>
-              </div>
-            </div>
-            <div className="hero-spectrum" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-            <div className="hero-status"><span className={`status-pill ${status.tone}`}><i />{status.label}</span><p>預估備轉容量率 <strong>{data.forecastReserveRate.toFixed(2)}%</strong></p></div>
-          </div>
-        </section>
-
-        <section className="dashboard-shell">
-          <div className="power-spectrum" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-          <div className="dashboard-heading">
-            <div><span className="heading-icon">01</span><div><h2>台灣電力概況</h2><p>TAIWAN POWER SYSTEM · TODAY</p></div></div>
-            <span className="updated-badge">更新於 {timeOnly(data.publishTime)}</span>
-          </div>
-
-          <div className="overview-grid">
-            <article className="primary-card load-card">
-              <div className="card-label"><span>目前用電量</span><small>CURRENT LOAD</small></div>
-              <div className="big-reading"><strong>{formatWan(data.currentLoad, unit)}</strong><span>{unitLabel}</span></div>
-              <div className="usage-bar"><span style={{ width: `${Math.min(100, data.currentUtilization)}%` }} /></div>
-              <div className="bar-label"><span>供電使用率 {data.currentUtilization.toFixed(0)}%</span><span>估算能力 {formatWan(data.estimatedCurrentCapacity, unit)} {unitLabel}</span></div>
-            </article>
-
-            <article className={`primary-card reserve-card status-${status.tone}`}>
-              <div className="card-label"><span>今日預估備轉容量率</span><small>OPERATING RESERVE</small></div>
-              <div className="reserve-content">
-                <div className="reserve-circle" style={{ "--reserve": `${Math.min(100, data.forecastReserveRate * 4)}%` } as React.CSSProperties}>
-                  <strong>{data.forecastReserveRate.toFixed(2)}<small>%</small></strong>
-                </div>
-                <div className="status-copy"><span><i /> {status.label}</span><p>{status.note}</p><small>尖峰預估 {data.peakHours}</small></div>
-              </div>
-            </article>
-          </div>
-
-          <div className="quick-stats">
-            <div><span>預估最高用電</span><strong>{formatWan(data.forecastPeakLoad, unit)}</strong><small>{unitLabel}</small></div>
-            <div><span>最大供電能力</span><strong>{formatWan(data.forecastMaxSupply, unit)}</strong><small>{unitLabel}</small></div>
-            <div><span>預估備轉容量</span><strong>{formatWan(data.forecastReserveCapacity, unit)}</strong><small>{unitLabel}</small></div>
-            <div><span>較昨日備轉率</span><strong className={peakDiff >= 0 ? "positive" : "negative"}>{peakDiff >= 0 ? "+" : ""}{peakDiff.toFixed(2)}</strong><small>百分點</small></div>
-          </div>
-        </section>
-
-        <section className="content-section">
-          <div className="section-title"><span>02</span><div><h2>區域用電與發電</h2><p>北、中、南、東四區即時供需；區域用電已納入跨區電力潮流調整。</p></div></div>
-          <div className="region-grid">
-            {data.regions.map((region) => (
-              <article className="region-card" key={region.name}>
-                <span className="region-watermark" aria-hidden="true">{region.name.slice(0, 1)}</span>
-                <div className="region-head"><h3>{region.name}</h3><span className={region.balance >= 0 ? "surplus" : "deficit"}>{region.balance >= 0 ? "發電有餘" : "跨區供電"}</span></div>
-                <div className="region-row"><span>用電</span><div><i style={{ width: `${region.consumption / maxRegional * 100}%` }} /></div><strong>{formatWan(region.consumption, unit)}</strong></div>
-                <div className="region-row generation"><span>發電</span><div><i style={{ width: `${region.generation / maxRegional * 100}%` }} /></div><strong>{formatWan(region.generation, unit)}</strong></div>
-                <p>供需差 <b className={region.balance >= 0 ? "positive" : "negative"}>{region.balance >= 0 ? "+" : ""}{formatWan(region.balance, unit)} {unitLabel}</b></p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="content-section generation-section">
-          <div className="section-title"><span>03</span><div><h2>即時發電結構</h2><p>合併台電自有與外購電力，依能源種類整理目前淨發電量。</p></div></div>
-          <div className="generation-layout">
-            <article className="mix-card">
-              <div className="mix-total"><span>目前列入統計的發電量</span><strong>{formatMw(data.totalGenerationMw, unit)} <small>{unitLabel}</small></strong></div>
-              <div className="mix-stack" aria-label="各能源發電占比">
-                {data.generation.filter((item) => item.share > 0).map((item) => <span key={item.key} title={`${item.label} ${item.share}%`} style={{ width: `${item.share}%`, background: item.color }} />)}
-              </div>
-              <div className="mix-list">
-                {data.generation.map((item) => (
-                  <div key={item.key}>
-                    <i style={{ background: item.color }} />
-                    <span>{item.label}</span>
-                    <strong>{formatMw(item.mw, unit)} <small>{unitLabel}</small></strong>
-                    <b>{item.share.toFixed(1)}%</b>
-                  </div>
-                ))}
-              </div>
-            </article>
-            <article className="trend-card">
-              <div className="card-label"><span>今日用電軌跡</span><small>10-MINUTE OBSERVATIONS</small></div>
-              <div className="mini-chart">
-                {history.length ? <div className="mini-bars">{history.map((point) => <i key={point.time} style={{ height: `${point.height}%` }} />)}</div> : <div className="empty-chart"><span>⌁</span><p>排程更新後開始累積今日曲線</p></div>}
-              </div>
-              <div className="chart-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-            </article>
-          </div>
-        </section>
-
-        <section className="content-section">
-          <div className="section-title"><span>04</span><div><h2>備轉與儲能</h2><p>「備轉容量」是尖峰時還能增加的供電；「儲能出力」是抽蓄水力與電池正在送出的電力。</p></div></div>
-          <div className="storage-grid">
-            <article><b>01</b><span>預估備轉容量</span><strong>{formatWan(data.forecastReserveCapacity, unit)} <small>{unitLabel}</small></strong><p>尖峰時仍可增加的供電能力</p></article>
-            <article><b>02</b><span>儲能目前出力</span><strong>{formatMw(data.storage.outputMw, unit)} <small>{unitLabel}</small></strong><p>抽蓄水力與電池目前向電網送電</p></article>
-            <article><b>03</b><span>儲能充電負載</span><strong>{formatMw(data.storage.chargingMw, unit)} <small>{unitLabel}</small></strong><p>儲能系統目前從電網取電充能</p></article>
-            <article><b>04</b><span>儲能裝置功率</span><strong>{formatMw(data.storage.installedPowerMw, unit)} <small>{unitLabel}</small></strong><p>這是可充放電功率，不是剩餘電量</p></article>
-          </div>
-          <div className="info-note"><strong>為什麼沒有「還剩幾度電」？</strong><p>台電即時機組資料公開的是儲能系統的裝置功率、發電出力與充電負載，沒有公開所有儲能案場的即時剩餘電量（MWh／SOC），因此本站不自行推估。</p></div>
-        </section>
-
-        <section className="data-notes" id="data-notes">
-          <h2>資料與計算說明</h2>
-          <div><p><strong>使用率</strong>目前用電量 ÷ 即時估算供電能力。</p><p><strong>備轉容量率</strong>預估備轉容量 ÷ 預估尖峰用電量。</p><p><strong>區域供需</strong>發電依電廠位置，區域用電再按跨區電力潮流調整。</p></div>
-        </section>
-      </div>
-
-      <footer className="site-footer">
-        <div><strong>台灣電力即時</strong><span>一個 SecTools.tw 的免費即時工具</span></div>
-        <p>資料來源：<a href="https://data.gov.tw/dataset/162595">台灣電力公司今日系統供需狀況</a>、<a href="https://data.gov.tw/dataset/162596">今日區域別用電情況</a>、<a href="https://data.gov.tw/dataset/8931">各機組發電量即時資訊</a></p>
-        <span className={ready ? "feed-ready" : ""}>{ready ? "資料已連線" : "資料連線中"}</span>
-      </footer>
+      <div className="wrap"><Information /></div>
     </main>
-  );
+    <footer className="wrap">
+      <span>台灣電力觀測站　資料來源 <a href="https://www.taipower.com.tw/">台灣電力公司</a></span>
+      <a href="https://sectools.tw/tools/">更多 SecTools.tw 工具</a>
+    </footer>
+    <div className={notice ? "notice visible" : "notice"} role="status" aria-live="polite">{notice}</div>
+  </>;
 }

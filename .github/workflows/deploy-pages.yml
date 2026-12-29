@@ -3,60 +3,95 @@ name: Update power data and deploy
 on:
   push:
     branches: [main]
+    paths-ignore: ["public/data/power.json"]
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "6,16,26,36,46,56 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: power-pages
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      checkpoint: ${{ steps.snapshot.outputs.checkpoint }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Restore today's observations
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4
         with:
-          path: public/data/power.json
-          key: power-history-${{ github.run_id }}
-          restore-keys: |
-            power-history-
+          persist-credentials: false
 
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Restore the latest observations separately from the bundled snapshot
+        uses: actions/cache@v4
+        with:
+          path: .power-cache/power.json
+          key: power-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: power-v2-
 
-      - name: Fetch latest Taipower data
-        run: npm run update-data
+      - name: Fetch and validate official feeds
+        id: snapshot
+        run: |
+          previous=$(node -p 'require("./public/data/power.json").publishedAt.slice(0,10)')
+          npm run update-data
+          mkdir -p .power-cache
+          cp public/data/power.json .power-cache/power.json
+          day=$(node -p 'require("./public/data/power.json").publishedAt.slice(0,10)')
+          if [ "$previous" != "$day" ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "checkpoint=true" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Build site
-        run: npm run build
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Save a validated daily recovery copy
+        if: steps.snapshot.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: power-checkpoint
+          path: public/data/power.json
+          retention-days: 1
 
-      - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/client
-
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
+
+  checkpoint:
+    needs: build-and-deploy
+    if: needs.build-and-deploy.outputs.checkpoint == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: power-checkpoint
+          path: public/data/
+      - name: Refresh the bundled snapshot when a new Taiwan day starts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- public/data/power.json
+          git commit -m "data: refresh daily Taipower recovery snapshot"
+          git push origin HEAD:main

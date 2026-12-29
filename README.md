@@ -1,36 +1,21 @@
-# 台灣電力即時
+# 台灣電力觀測站
 
-「台灣電力即時」把台電每 10 分鐘更新的資料，整理成易讀的即時用電、區域供需、發電來源、備轉容量與儲能資訊。
+[power.sectools.tw](https://power.sectools.tw/) 是以台電開放資料製作的繁體中文電力查詢工具。提供用電、供電燈號、備轉預估、發電來源、區域比較、儲能充放電、趨勢圖與 CSV。
 
-## 資料來源
+## 資料
 
-- 台灣電力公司今日系統供需狀況
-- 台灣電力公司今日區域別用電情況
-- 台灣電力公司各機組發電量即時資訊
-- 政府資料開放授權條款第 1 版
-- 原始資料：https://data.gov.tw/dataset/162595、https://data.gov.tw/dataset/162596、https://data.gov.tw/dataset/8931
+取用台灣電力公司[系統供需](https://data.gov.tw/dataset/162595)、[區域別用電](https://data.gov.tw/dataset/162596)、[各機組發電量](https://data.gov.tw/dataset/8931)、[每日尖峰備轉容量](https://data.gov.tw/dataset/25850) 及[未來一週預測](https://data.gov.tw/dataset/33462)。適用[政府資料開放授權條款第 1 版](https://data.gov.tw/license)。
 
-## 本機開發
+依台電發布時間（UTC+8）去重觀測。個別類型有官方小計時只採小計，再合併民營與台電同類型的電源。總發電量未扣儲能充電；儲能功率不能用來推算剩餘電量。用電圖缺測超過 20 分鐘時不連線。每日備轉實績保留最近 30 筆，首頁顯示 7 筆，CSV 可取得全部保留值。
 
-```bash
-npm ci
-npm run update-data
-npm run dev
-```
+## 本機
 
-正式驗證：
+使用 Node.js 22.13 以上。依序執行 `npm ci`、`npm run update-data` 及 `npm run dev`。執行 `npm test` 會建置靜態站、檢查資料整理和實際 HTML，輸出至 `dist/client`。另可執行 `npm run lint` 及 `npx tsc --noEmit --incremental false`。
 
-```bash
-npm run lint
-npm test
-```
+## 發布
 
-## GitHub Pages
+Cloudflare 將 power 以 DNS only CNAME 指向 stwater20.github.io，GitHub Pages 使用 GitHub Actions 部署。推送 main、手動觸發，或每小時第 6、16、26、36、46、56 分鐘排程執行。GitHub 的排程可能延遲或略過，網站以台電時間標示，超過 30 分鐘會提示延遲。公開專案長期無活動時請確認 Actions 仍啟用。
 
-`.github/workflows/deploy-pages.yml` 會在推送到 `main`、手動執行，以及每 10 分鐘排程時：
+更新失敗時保留已上線版本。快取與專案內的快照分開還原，擇新延續。跨日後第一次成功排程將通過測試的快照寫回 public/data/power.json 作為下次的還原基準。只有該獨立備份工作能寫入儲存庫。若分支保護禁止寫入，不影響已完成的 Pages 部署。
 
-1. 取回台電最新資料。
-2. 延續當日觀測資料，建立用電軌跡。
-3. 建置網站並部署到 GitHub Pages。
-
-正式網域預設為 `power.sectools.tw`。DNS 的 CNAME 需指向 `stwater20.github.io`。
+[風場插畫與製作紀錄](docs/coast-art.md)
