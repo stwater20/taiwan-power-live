@@ -8,143 +8,138 @@
     "https://service.taipower.com.tw/data/opendata/apply/file/d006002/001.csv",
     "https://service.taipower.com.tw/data/opendata/apply/file/d006007/001.csv"
   ],
-  "fetchedAt": "2026-12-31T17:17:58.464Z",
-  "publishedAt": "2027-01-01T01:10:00+08:00",
-  "currentLoad": 2507.3,
-  "currentUtilization": 65,
-  "forecastMaxSupply": 3150,
-  "forecastPeakLoad": 2780,
-  "forecastReserveCapacity": 370,
-  "forecastReserveRate": 13.31,
+  "fetchedAt": "2027-01-02T00:41:18.119Z",
+  "publishedAt": "2027-01-02T08:30:00+08:00",
+  "currentLoad": 2484.2,
+  "currentUtilization": 73,
+  "forecastMaxSupply": 3250.6,
+  "forecastPeakLoad": 2850,
+  "forecastReserveCapacity": 400.6,
+  "forecastReserveRate": 14.06,
   "forecastIndicator": "G",
   "peakHours": "13:00–16:00",
   "yesterday": {
-    "peakLoad": 3048.1,
-    "reserveCapacity": 955.7,
-    "reserveRate": 31.35
+    "peakLoad": 2808.2,
+    "reserveCapacity": 500,
+    "reserveRate": 17.81
   },
   "regions": [
     {
-      "time": "2027-01-01T01:10:00+08:00",
+      "time": "2027-01-02T08:30:00+08:00",
       "name": "北部",
-      "generation": 808.5,
-      "consumption": 897.7,
-      "balance": -89.2
+      "generation": 809.5,
+      "consumption": 893.8,
+      "balance": -84.3
     },
     {
-      "time": "2027-01-01T01:10:00+08:00",
+      "time": "2027-01-02T08:30:00+08:00",
       "name": "中部",
-      "generation": 995.7,
-      "consumption": 786.9,
-      "balance": 208.8
+      "generation": 974.9,
+      "consumption": 752.9,
+      "balance": 222
     },
     {
-      "time": "2027-01-01T01:10:00+08:00",
+      "time": "2027-01-02T08:30:00+08:00",
       "name": "南部",
-      "generation": 694.3,
-      "consumption": 784.6,
-      "balance": -90.3
+      "generation": 690.8,
+      "consumption": 803.6,
+      "balance": -112.8
     },
     {
-      "time": "2027-01-01T01:10:00+08:00",
+      "time": "2027-01-02T08:30:00+08:00",
       "name": "東部",
-      "generation": 8.9,
-      "consumption": 38,
-      "balance": -29.1
+      "generation": 9.1,
+      "consumption": 34,
+      "balance": -24.9
     }
   ],
-  "generationUpdatedAt": "2027-01-01T01:10:00+08:00",
-  "totalGenerationMw": 25086.5,
+  "generationUpdatedAt": "2027-01-02T08:30:00+08:00",
+  "totalGenerationMw": 24860.3,
   "generation": [
     {
       "key": "gas",
       "label": "燃氣",
-      "mw": 12862.1,
+      "mw": 12309.3,
       "capacityMw": 23606,
-      "share": 51.3
+      "share": 49.5
     },
     {
       "key": "coal",
       "label": "燃煤",
-      "mw": 5787.9,
+      "mw": 5692.7,
       "capacityMw": 10258.6,
-      "share": 23.1
+      "share": 22.9
     },
     {
       "key": "wind",
       "label": "風力",
-      "mw": 4461.5,
+      "mw": 4353.5,
       "capacityMw": 4187.1,
-      "share": 17.8
+      "share": 17.5
+    },
+    {
+      "key": "solar",
+      "label": "太陽能",
+      "mw": 935.4,
+      "capacityMw": 15581.2,
+      "share": 3.8
     },
     {
       "key": "cogeneration",
       "label": "汽電共生",
-      "mw": 776,
+      "mw": 612.8,
       "capacityMw": 627.3,
-      "share": 3.1
+      "share": 2.5
     },
     {
       "key": "storage",
       "label": "儲能放電",
-      "mw": 612.9,
-      "capacityMw": 3470.4,
-      "share": 2.4
+      "mw": 353.5,
+      "capacityMw": 3475.1,
+      "share": 1.4
     },
     {
       "key": "oil",
       "label": "燃料油",
-      "mw": 315.7,
+      "mw": 316.8,
       "capacityMw": 1596,
       "share": 1.3
     },
     {
       "key": "hydro",
       "label": "水力",
-      "mw": 233.9,
+      "mw": 250.9,
       "capacityMw": 2115.7,
-      "share": 0.9
+      "share": 1
     },
     {
       "key": "renewable",
       "label": "其他再生能源",
-      "mw": 36.5,
+      "mw": 35.4,
       "capacityMw": 67.9,
       "share": 0.1
-    },
-    {
-      "key": "solar",
-      "label": "太陽能",
-      "mw": 0,
-      "capacityMw": 15581.2,
-      "share": 0
     }
   ],
   "storage": {
     "devices": [
       {
         "label": "電池",
-        "chargingMw": 13.2,
+        "chargingMw": 17.5,
         "outputMw": 0,
-        "installedPowerMw": 868.4
+        "installedPowerMw": 873.1
       },
       {
         "label": "抽蓄水力",
         "chargingMw": 0,
-        "outputMw": 612.9,
+        "outputMw": 353.5,
         "installedPowerMw": 2602
       }
     ],
-    "outputMw": 612.9,
-    "chargingMw": 13.2,
-    "installedPowerMw": 3470.4
+    "outputMw": 353.5,
+    "chargingMw": 17.5,
+    "installedPowerMw": 3475.1
   },
   "daily": [
-    {
-      "date": "2026-12-01",
-      "reserve": 887.9,
-      "rate": 27.56
-    },
     {
       "date": "2026-12-02",
       "reserve": 979.8,
@@ -289,16 +284,14 @@
       "date": "2026-12-30",
       "reserve": 532.2,
       "rate": 17.35
+    },
+    {
+      "date": "2026-12-31",
+      "reserve": 955.7,
+      "rate": 31.35
     }
   ],
   "outlook": [
-    {
-      "date": "2027-01-02",
-      "capacity": 3251,
-      "peak": 2850,
-      "rate": 14.06,
-      "reserve": 401
-    },
     {
       "date": "2027-01-03",
       "capacity": 3255,
@@ -340,13 +333,20 @@
       "peak": 3090,
       "rate": 10.59,
       "reserve": 327
+    },
+    {
+      "date": "2027-01-09",
+      "capacity": 3206,
+      "peak": 2850,
+      "rate": 12.5,
+      "reserve": 356
     }
   ],
   "history": [
     {
-      "time": "2027-01-01T01:10:00+08:00",
-      "load": 2507.3,
-      "utilization": 65
+      "time": "2027-01-02T08:30:00+08:00",
+      "load": 2484.2,
+      "utilization": 73
     }
   ]
 }
